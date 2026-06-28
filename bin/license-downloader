@@ -1,0 +1,48 @@
+#!/usr/bin/env ruby
+require "optparse"
+require "license-downloader"
+
+def license_type_convert(str)
+  case str.downcase
+  when 'apache' then LicenseDownloader::License::Type::APACHE
+  when 'bsd2'   then LicenseDownloader::License::Type::BSD2
+  when 'bsd3'   then LicenseDownloader::License::Type::BSD3
+  when 'bsl'    then LicenseDownloader::License::Type::BSL
+  when 'cc0'    then LicenseDownloader::License::Type::CC0
+  when 'isc'    then LicenseDownloader::License::Type::ISC
+  when 'mit'    then LicenseDownloader::License::Type::MIT
+  when 'mpl'    then LicenseDownloader::License::Type::MPL_2
+  when '0bsd'   then LicenseDownloader::License::Type::ZEORO_BSD
+  when 'zlib'   then LicenseDownloader::License::Type::ZLIB
+  else raise "Unrecognized license type: #{str}"
+  end
+end
+
+options = {}
+
+OptionParser.new do |opt|
+  opt.on("-u", "--url URL")        { |v| options[:url] = v }
+  opt.on("-n", "--name NAME")      { |v| options[:name] = v }
+  opt.on("-v", "--version VERSION"){ |v| options[:version] = v }
+  opt.on("-t", "--type TYPE (APACHE, BSD2, BSD3, BSL, CC0, ISC, MIT, MPL, 0BSD, ZLIB")      { |v| options[:type] = v }
+  opt.on("-o", "--out OUTDIR")     { |v| options[:out_dir] = v }
+end.parse!
+
+[:url, :name, :version, :type, :out_dir].each do |key|
+  unless options[key]
+    warn "Missing required option: --#{key}"
+    exit 1
+  end
+end
+
+result = LicenseDownloader.download(
+  options[:url],
+  options[:name],
+  options[:version],
+  license_type_convert(options[:type]),
+  options[:out_dir],
+)
+
+LicenseDownloader.report $stdout, result
+
+exit result[:result] ? 0 : 1
