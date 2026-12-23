@@ -1,4 +1,5 @@
 require 'tmpdir'
+require 'open3'
 
 module LicenseDownloader
 
@@ -6,7 +7,7 @@ module LicenseDownloader
 
     module Cloner
 
-      def _clone(repo_url, commit)
+      def _clone(repo_url, commit, dir)
         stdout, stderr, status = Open3
           .capture3(
             'git',
@@ -14,13 +15,14 @@ module LicenseDownloader
             '--filter=blob:none',
             '--no-checkout',
             repo_url,
-            '.'
+            dir
           )
         return [ false, "CouldNotClone" ] unless status.success?
 
         stdout, stderr, status = Open3
           .capture3(
             'git',
+            '-C', dir,
             'fetch',
             '--depth',
             '1',
@@ -30,6 +32,7 @@ module LicenseDownloader
 
         stdout, stderr, status = Open3.capture3(
             'git',
+            '-C', dir,
             'checkout',
             commit
           )
@@ -40,13 +43,11 @@ module LicenseDownloader
 
       def self.clone_with(repo_url, commit, &block)
         Dir.mktmpdir do |dir|
-          Dir.chdir(dir) do
-            ret, val = _clone(repo_url, commit)
-            unless ret
-              raise "Could not clone repository (url: #{repo_url}, commit: #{commit}, err: #{val})"
-            end
-            block.call(dir)
+          ret, val = _clone(repo_url, commit, dir)
+          unless ret
+            raise "Could not clone repository (url: #{repo_url}, commit: #{commit}, err: #{val})"
           end
+          block.call(dir)
         end
       end
 

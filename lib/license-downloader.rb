@@ -56,9 +56,9 @@ module LicenseDownloader
 
     for tag in tags
       # select and copy licenses
-      result = Git::Cloner::clone_with(url, tag[:hash]) do
+      result = Git::Cloner::clone_with(url, tag[:hash]) do |dir|
         result = License::Select::license_select(
-          '.',
+          dir,
           repo_name,
           name,
           type,
@@ -69,6 +69,11 @@ module LicenseDownloader
         if result[:selected]
           FileUtils.mkdir_p(out_dir_abs)
           FileUtils.cp_r(result[:selected], "#{out_dir_abs}/#{filename}", dereference_root: true)
+          result[:selected] = './' + result[:selected].delete_prefix("#{dir}/")
+        end
+
+        result[:candidates].each do |candidate|
+          candidate[:file] = './' + candidate[:file].delete_prefix("#{dir}/")
         end
 
         result
