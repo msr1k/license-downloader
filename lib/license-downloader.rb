@@ -10,7 +10,7 @@ require_relative 'license/selector'
 
 module LicenseDownloader
 
-  VERSION = '0.1.0'
+  VERSION = '0.2.0'
 
   def normalize_version(version)
     m = /(\d+)\.(\d+)\.(\d+)/.match(version)
